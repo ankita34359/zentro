@@ -118,6 +118,17 @@ describe("My Work → Today (stage 4.4)", () => {
   });
 });
 
+describe("My Work → All tasks without the task.view permission", () => {
+  it("hides the tab and explains instead of showing a raw 403 error", async () => {
+    setMe(withCaps({ "task.create": ["own"] }));
+    const fn = server();
+    renderApp("/my-work/tasks");
+    expect(await screen.findByText("The task list is not part of your role")).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: /All tasks/ })).toBeNull();
+    expect(calls(fn, "/api/tasks", "GET")).toHaveLength(0);
+  });
+});
+
 describe("My Work → All tasks", () => {
   it("lists the tasks you may see, filters through the server, and opens one", async () => {
     setMe(withCaps(EMPLOYEE));
