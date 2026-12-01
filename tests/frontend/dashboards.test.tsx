@@ -169,7 +169,7 @@ const WEBHOOK = (over: Record<string, unknown> = {}) => ({
 describe("Integrations (batch G)", () => {
   it("shows Not connected, which settings are set (names only), the steps and the events with their status", async () => {
     setMe(withCaps({ "integrations.view": ["all_in_scope"] }));
-    serve({ "/api/integrations/webhooks": WEBHOOK(), "/api/integrations/deliveries": [], "/api/integrations/endpoints": [], "/api/integrations/status": { viaSocket: { connected: false, status: "Not connected", settings: [{ name: "VIASOCKET_ORG_ID", set: true }, { name: "VIASOCKET_EMBED_SECRET", set: false }] }, automations: { webhook: { configured: false, enabled: false }, endpoints: 0 }, planned: [{ name: "Alerts (M91)", note: "Planned for its own later batch." }], steps: ["Create a viaSocket project."], note: "Nothing is sent yet.", events: [{ type: "task.created", description: "A task was created.", status: "recorded", last30Days: 12 }, { type: "period.closed", description: "A period was closed.", status: "planned", last30Days: null }] } });
+    serve({ "/api/integrations/webhooks": WEBHOOK(), "/api/integrations/deliveries": [], "/api/integrations/endpoints": [], "/api/integrations/status": { viaSocket: { connected: false, status: "Not connected", settings: [{ name: "VIASOCKET_ORG_ID", set: true }, { name: "VIASOCKET_EMBED_SECRET", set: false }] }, automations: { webhook: { configured: false, enabled: false }, endpoints: 0 }, planned: [{ name: "Notification channels and reports (8.5)", note: "Not built." }], steps: ["Create a viaSocket project."], note: "Nothing is sent yet.", events: [{ type: "task.created", description: "A task was created.", status: "recorded", last30Days: 12 }, { type: "period.closed", description: "A period was closed.", status: "planned", last30Days: null }] } });
     renderApp("/integrations");
     expect(await screen.findByText("Not connected")).toBeTruthy();
     const settings = screen.getByRole("list", { name: "Settings" });
@@ -179,7 +179,7 @@ describe("Integrations (batch G)", () => {
     const table = screen.getByRole("table", { name: "Events" });
     expect(within(table).getByText("Recorded")).toBeTruthy();
     expect(within(table).getAllByText("Planned").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole("region", { name: "Still planned" }).textContent).toMatch(/Alerts \(M91\)/); // M91 stays Planned
+    expect(screen.getByRole("region", { name: "Still planned" }).textContent).not.toMatch(/M91/); // M91 alerts are Available now
     expect(within(table).getByText("12")).toBeTruthy();
     expect(screen.getByText("Early version")).toBeTruthy();
   });
@@ -193,7 +193,7 @@ describe("Integrations (batch G)", () => {
 
 describe("viaSocket automations (batch L)", () => {
   const ADMIN = { "integrations.view": ["all_in_scope"], "integrations.manage": ["all_in_scope"] };
-  const STATUS = { viaSocket: { connected: false, status: "Not connected", settings: [] }, automations: { webhook: { configured: false, enabled: false }, endpoints: 0 }, planned: [{ name: "Alerts (M91)", note: "Planned for its own later batch." }], steps: [], note: "n", events: [{ type: "task.created", description: "A task was created.", status: "available", last30Days: 3 }, { type: "period.closed", description: "A period was closed.", status: "planned", last30Days: null }] };
+  const STATUS = { viaSocket: { connected: false, status: "Not connected", settings: [] }, automations: { webhook: { configured: false, enabled: false }, endpoints: 0 }, planned: [{ name: "Notification channels and reports (8.5)", note: "Not built." }], steps: [], note: "n", events: [{ type: "task.created", description: "A task was created.", status: "available", last30Days: 3 }, { type: "period.closed", description: "A period was closed.", status: "planned", last30Days: null }] };
   const DELIVERY = { id: "d1", at: "2026-11-24T10:00:00.000Z", eventType: "test.ping", status: "delivered", attempts: 1, responseCode: 200, error: null, isTest: true, nextAttemptAt: null };
   const server = (extra: (url: string, init?: RequestInit) => Response | undefined) => stubFetch((url, init) => {
     const e = extra(url, init);

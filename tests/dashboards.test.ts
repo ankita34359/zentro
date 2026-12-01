@@ -267,7 +267,8 @@ describe("Team Performance date range (batch K)", () => {
     const last = await card("range=last_month");
     expect(last.core.activity.completed).toBe(0);
     expect(last.data.range.from < last.data.range.to).toBe(true);
-    expect(last.data.range.scores.coveragePct).toBeLessThan(100);
+    expect(last.data.range.scores.coveragePct).toBeGreaterThan(0); // how much of last month the period covers depends on the day the test runs
+    expect(last.data.range.scores.coveragePct).toBeLessThanOrEqual(100);
     expect(last.data.range.scores.note).toMatch(/covers \d+% of this range/);
     const quarter = await card("range=this_quarter");
     expect(quarter.core.activity.completed).toBe(1);

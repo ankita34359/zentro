@@ -53,7 +53,7 @@ const at = (day: string, hour = 9): string => `${day}T${String(hour).padStart(2,
  * employee, manager and CEO views. Everything is audited.
  */
 export class DemoService {
-  constructor(private readonly o: { store: AuthStore; auth: AuthService; audit: AuditService; performance: PerformanceService }) {}
+  constructor(private readonly o: { store: AuthStore; auth: AuthService; audit: AuditService; performance: PerformanceService ; /** The seed of the demo company. Default: the organization's id. Tests fix it so the demo is the same every time. */ seed?: (organizationId: string) => string }) {}
 
   private ctx(auth: AuthContext, requestId: string): TenantCtx {
     return this.o.auth.tenantCtx(auth, requestId);
@@ -84,7 +84,7 @@ export class DemoService {
     const org = this.o.store.orgs.findById(ctx.organizationId);
     const now = this.o.auth.iso();
     const today = todayIn(org?.timezone ?? "UTC", new Date(now));
-    const company = buildDemoCompany(ctx.organizationId, today);
+    const company = buildDemoCompany(this.o.seed ? this.o.seed(ctx.organizationId) : ctx.organizationId, today);
     const by = ctx.membershipId;
 
     // roles the seed hands out are the organization's own role templates; one that was archived is simply not given

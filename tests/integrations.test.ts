@@ -255,7 +255,7 @@ describe("outgoing events (batch L)", () => {
     expect(status.events.find((e) => e.type === "task.created")!.status).toBe("available");
     expect(status.events.find((e) => e.type === "period.closed")!.status).toBe("planned");
     expect(status.events.find((e) => e.type === "task.outcome_recorded")!.status).toBe("recorded");
-    expect(status.planned.map((p) => p.name).join(" ")).toMatch(/M91/);
+    expect(status.planned.map((p) => p.name).join(" ")).not.toMatch(/M91/); // M91 alerts are available now (batch M)
   });
 });
 

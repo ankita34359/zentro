@@ -275,6 +275,11 @@ The hourly job `kpi.thresholds` looks at every series again and flags a period t
 | GET / PATCH | `/api/evidence/:id` | `evidence.view` (scope, confidentiality) | |
 | POST | `/api/evidence/:id/verify` | `evidence.verify` (scope) | `{status, note}` |
 | POST | `/api/evidence/:id/withdraw` | `evidence.submit` (the person who attached it; only while `unverified`) | no body; hides it, removes its file, audited (409 `not_withdrawable`) |
+| GET / PUT | `/api/integrations/alerts` | `integrations.view` / `integrations.manage` | The M91 alert settings: connected yes/no (never the address), the three alert switches (off by default), limits |
+| POST | `/api/integrations/alerts/test`, `/api/integrations/alerts/test-connection` | `integrations.manage` | A real `[TEST]` alert; a connection test with no title (nothing reaches phones) |
+| GET | `/api/integrations/alerts/history` | `integrations.view` | Time, event, record, status, decision |
+| GET | `/api/alerts/for/:type/:id` | baseline (anyone who may see the record) | The alerts for one objective, KPI or task and their decisions |
+| POST | `/api/alerts/callback/:id` | public: the alert's one-time token | M91's answer `{decision, responder?}`; 401 wrong or used token |
 | POST / GET | `/api/export` | `org.settings` | POST: zip of CSV files of the organization's own data (audited); GET: what it contains and what is left out |
 | GET / PUT | `/api/integrations/webhooks` | `integrations.view` / `integrations.manage` | The outgoing webhook: host only, switches, limits; PUT `{url?, enabled?, events?}`; the signing secret is returned once |
 | POST | `/api/integrations/webhooks/rotate-secret`, `/api/integrations/webhooks/test` | `integrations.manage` | New secret (shown once); one immediate test delivery |

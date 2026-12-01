@@ -22,8 +22,8 @@ const created = async (path: string, body: Record<string, unknown>, cookie: stri
 const cookieOf = (res: Response, name: string): string | undefined => ([] as string[]).concat((res.headers["set-cookie"] as unknown as string[]) ?? []).find((c) => c.startsWith(`${name}=`))?.split(";")[0];
 const audit = async (cookie: string) => (await get(t.app, "/api/audit-logs?limit=100", cookie)).body.data as { action: string; summary: string }[];
 
-async function setup() {
-  t = makeAuthApp();
+async function setup(demoSeed?: string) {
+  t = makeAuthApp(demoSeed ? { demoSeed: () => demoSeed } : {});
   const owner = await signUpWithOrg(t.app, "owner@example.com", "Acme");
   return { owner };
 }
@@ -591,7 +591,7 @@ describe("Demo scores (stage 5.2)", () => {
   //    below checks that on any day the numbers are honest.
   it("the demo has mentors with mentees, activities and a measured effect; a real assignment involving a demo person stops the removal; removal takes the rest", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-24T10:00:00Z") });
-    const { owner } = await setup();
+    const { owner } = await setup("mentorship-story-1"); // a fixed seed: the demo is the same in every run
     const load = await post(t.app, "/api/demo/load", undefined, owner);
     expect(load.body.data.counts.mentorships).toBeGreaterThanOrEqual(5);
     const periods = (await get(t.app, "/api/performance/periods", owner)).body.data as { id: string; status: string }[];
@@ -599,8 +599,14 @@ describe("Demo scores (stage 5.2)", () => {
     const e = (await get(t.app, `/api/mentorship/effectiveness?periodId=${cur.id}`, owner)).body.data;
     expect(e.mentors.length).toBeGreaterThanOrEqual(2);
     expect(e.mentors.every((m: { development: { state: string; value: number } }) => m.development.state === "ok")).toBe(true);
+    expect(e.mentors.every((m: { development: { state: string; value: number } }) => m.development.state === "ok")).toBe(true);
     const acts = e.mentors.map((m: { activity: { value: number } }) => m.activity.value) as number[];
     expect(Math.max(...acts) - Math.min(...acts)).toBeGreaterThan(20); // one mentor logs far less than the other
+    // and on what the seed wrote, whatever the seed: the sparse mentor logs under half the sessions per assignment that the busiest one does
+    const perMentor = new Map<string, number[]>();
+    for (const r of t.db.prepare("SELECT a.mentor_membership_id AS m, (SELECT COUNT(*) FROM mentorship_activities x WHERE x.assignment_id = a.id) AS n FROM mentorship_assignments a").all() as { m: string; n: number }[]) perMentor.set(r.m, [...(perMentor.get(r.m) ?? []), r.n]);
+    const means = [...perMentor.values()].map((v) => v.reduce((x, y) => x + y, 0) / v.length);
+    expect(Math.min(...means)).toBeLessThan(Math.max(...means) * 0.5);
     expect(e.mentors.some((m: { mentees: { mentorCount: number }[] }) => m.mentees.some((x) => x.mentorCount > 1))).toBe(true); // a shared mentee
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM scoring_models WHERE is_demo = 1 AND template_key = 'model_mentor'").n).toBe(1);
     // a real assignment that involves a demo person

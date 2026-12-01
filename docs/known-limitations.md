@@ -199,3 +199,11 @@ Related: [risks](risks.md) (what could go wrong), [milestones](milestones.md).
 - **The export is read live and built in memory**; for a very large organization it will be slow (at most 6 an hour per person). Reviews are not exported at all, by design.
 - **Demo data in a webhook:** loading or removing demo data does not itself send events, but acting on demo records afterwards does, like any other record.
 
+## Added in batch M (M91 alerts)
+
+- **The M91 request and callback formats are assumed**, not confirmed (see docs/m91-alerts.md); everything M91-specific is in one file. Reading M91's status is not implemented.
+- **A snoozed alert does not re-raise by itself.** Snooze blocks the same alert for 24 hours from the answer; the next alert for that condition comes with the next event for it.
+- **The callback address needs the app's public address**, which is learned the first time an administrator saves a switch or sends a test alert (or from `APP_URL` if it is set). Until then alerts are sent without a callback address.
+- **The daily limit (20), the 24-hour rule, the answers and the retry waits are constants in the code**, not settings. A day is a UTC day.
+- **A send that times out may still have reached M91**; the retry then sends a second alert with a new token (the first token is void). This is rare and is the price of never losing an alert.
+

@@ -72,7 +72,7 @@ describe("permission matrix: every role template × every route that needs a per
     // stage 5.2 adds the performance reads: everyone reads their OWN score and what it is made of (docs/permission-model.md 2.1);
     // each of these answers only with the caller's own scorecards plus those inside the scope their role grants
     // (`performance.view_scores`/`view_components`), which tests/scorecards.test.ts checks for every role.
-    expect(baselineGets).toEqual(["/api/ai/status", "/api/auth/delete-account/preview", "/api/auth/me", "/api/daily-updates", "/api/my-work", "/api/notifications", "/api/organization", "/api/overview", "/api/performance/compare", "/api/performance/periods", "/api/performance/reviews", "/api/performance/scorecards", "/api/performance/scorecards/:id", "/api/performance/scorecards/for", "/api/performance/scores/:id", "/api/performance/trends", "/api/preferences", "/api/team-performance"]);
+    expect(baselineGets).toEqual(["/api/ai/status", "/api/alerts/for/:type/:id", "/api/auth/delete-account/preview", "/api/auth/me", "/api/daily-updates", "/api/my-work", "/api/notifications", "/api/organization", "/api/overview", "/api/performance/compare", "/api/performance/periods", "/api/performance/reviews", "/api/performance/scorecards", "/api/performance/scorecards/:id", "/api/performance/scorecards/for", "/api/performance/scores/:id", "/api/performance/trends", "/api/preferences", "/api/team-performance"]);
   });
 
   it("every role can use the baseline routes without any permission", async () => {
@@ -145,6 +145,7 @@ describe("tenancy matrix: an administrator of organization B against organizatio
     const reviewA = ((await post(t.app, "/api/performance/reviews", { periodId: periodA, subjectId: personA.membershipId, sharedSummary: "Alpha secret summary", privateNotes: "Alpha secret private note" }, ownerA)).body.data as { id: string }).id;
     const evidenceA = ((await post(t.app, "/api/evidence", { title: "Alpha secret evidence", externalRef: "https://example.com/alpha-secret", links: [{ type: "task", id: taskA }] }, ownerA)).body.data as { id: string }).id;
     const endpointA = ((await post(t.app, "/api/integrations/endpoints", { name: "Alpha endpoint", kind: "task" }, ownerA)).body.data as { id: string }).id;
+    const alertTaskA = ((await post(t.app, "/api/tasks", { title: "Alpha task for alerts" }, ownerA)).body.data as { id: string }).id;
     const comparisonA = ((await post(t.app, "/api/performance/comparisons", { name: "Alpha secret comparison", periodId: periodA }, ownerA)).body.data as { id: string }).id;
     const keyResultA = (t.db.prepare("SELECT id FROM key_results WHERE objective_id = ?").get(objectiveA) as { id: string }).id;
     const assignmentRowA = (t.db.prepare("SELECT id FROM task_assignments WHERE task_id = ?").get(taskA) as { id: string }).id;
@@ -241,6 +242,7 @@ describe("tenancy matrix: an administrator of organization B against organizatio
       "/api/evidence/:id/verify": { params: { id: evidenceA }, body: { status: "verified" } },
       "/api/evidence/:id/withdraw": { params: { id: evidenceA } },
       "/api/integrations/endpoints/:id": { params: { id: endpointA } },
+      "/api/alerts/for/:type/:id": { params: { type: "task", id: alertTaskA } },
       "/api/performance/compare": { params: {}, body: { periodId: periodA } },
       "/api/performance/compare/difference": { params: {}, body: { periodId: periodA, a: personA.membershipId, b: personA.membershipId } },
       "/api/performance/comparisons": { params: {}, body: { name: "Hacked by B", periodId: periodA } },

@@ -1,3 +1,4 @@
+import { AlertDecisions } from "@/components/common/AlertDecisions";
 import { EvidencePanel } from "@/components/common/EvidencePanel";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -112,6 +113,7 @@ function Body({ id }: { id: string }) {
         <AlignmentSection o={o} busy={run.isPending} act={act} />
         <LinkedTasks id={id} />
         {(o.can.edit || o.can.publish || o.can.archive) && <ManageSection o={o} busy={run.isPending} act={act} onGone={() => undefined} />}
+        <AlertDecisions type="objective" id={id} />
         <EvidencePanel targetType="objective" targetId={id} />
         <History id={id} />
       </div>

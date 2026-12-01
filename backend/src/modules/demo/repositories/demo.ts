@@ -226,6 +226,8 @@ export class DemoRepository {
     }
     // what is left of the links to demo records (from real evidence that also points at something real)
     this.tdb.run(`DELETE FROM evidence_links WHERE evidence_links.organization_id = @organization_id AND evidence_links.target_id IN ${DEMO_TARGETS}`);
+    // the alert history of the demo (alerts are never SENT for demo records, but a row noting that, and any alert raised for a record that was later flagged demo, goes with it)
+    this.tdb.run(`DELETE FROM alerts WHERE alerts.organization_id = @organization_id AND (alerts.is_demo = 1 OR alerts.entity_id IN (SELECT da0.id FROM tasks da0 WHERE da0.organization_id = @organization_id AND da0.is_demo = 1 UNION SELECT da1.id FROM objectives da1 WHERE da1.organization_id = @organization_id AND da1.is_demo = 1 UNION SELECT da2.id FROM kpis da2 WHERE da2.organization_id = @organization_id AND da2.is_demo = 1))`);
     this.tdb.run(`DELETE FROM notifications WHERE notifications.organization_id = @organization_id AND notifications.recipient_membership_id IN ${DEMO_PEOPLE}`);
     this.tdb.run(`DELETE FROM notification_preferences WHERE notification_preferences.organization_id = @organization_id AND notification_preferences.membership_id IN ${DEMO_PEOPLE}`);
     this.tdb.run(`DELETE FROM daily_updates WHERE daily_updates.organization_id = @organization_id AND daily_updates.membership_id IN ${DEMO_PEOPLE}`);

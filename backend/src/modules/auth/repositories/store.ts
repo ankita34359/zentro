@@ -13,6 +13,7 @@ import { DemoRepository } from "../../demo/repositories/demo.js";
 import { OkrRepository } from "../../okr/repositories/okr.js";
 import { KpiRepository } from "../../kpi/repositories/kpi.js";
 import { EvidenceRepository } from "../../evidence/repositories/evidence.js";
+import { AlertsRepository } from "../../alerts/repositories/alerts.js";
 import { IntegrationsRepository } from "../../integrations/repositories/integrations.js";
 import { ExportRepository } from "../../exports/repositories/export.js";
 import { AiRepository } from "../../ai/repositories/ai.js";
@@ -54,6 +55,7 @@ export interface AuthStore {
   ai(tdb: TenantDb): AiRepository;
   exports(tdb: TenantDb): ExportRepository;
   integrations(tdb: TenantDb): IntegrationsRepository;
+  alerts(tdb: TenantDb): AlertsRepository;
   transaction<T>(fn: () => T): T;
 }
 
@@ -87,6 +89,7 @@ export function createAuthStore(db: Database.Database): AuthStore {
     ai: (tdb) => new AiRepository(tdb),
     exports: (tdb) => new ExportRepository(tdb),
     integrations: (tdb) => new IntegrationsRepository(tdb),
+    alerts: (tdb) => new AlertsRepository(tdb),
     transaction: (fn) => db.transaction(fn)(),
   };
 }
