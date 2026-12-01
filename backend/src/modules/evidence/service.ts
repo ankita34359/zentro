@@ -83,12 +83,13 @@ export class EvidenceService {
     return { files: new Map(w.repo.files().map((f) => [f.evidence_id, f])), links: w.repo.links().reduce((m, l) => m.set(l.evidence_id, [...(m.get(l.evidence_id) ?? []), { type: l.target_type, id: l.target_id }]), new Map<string, { type: string; id: string }[]>()) };
   }
 
-  list(auth: AuthContext, requestId: string, caps: Capabilities, q: { targetType?: string; targetId?: string; mine?: boolean }): EvidenceView[] {
+  list(auth: AuthContext, requestId: string, caps: Capabilities, q: { targetType?: string; targetId?: string; mine?: boolean; limit?: number; offset?: number }): EvidenceView[] {
     const ctx = this.ctx(auth, requestId);
     const w = this.world(ctx);
     const { files, links } = this.maps(w);
     return w.repo.all()
       .filter((e) => evidenceVisible(caps, ctx.membershipId, e) && (!q.mine || e.submitted_by_membership_id === ctx.membershipId) && (!q.targetType || !q.targetId || (links.get(e.id) ?? []).some((l) => l.type === q.targetType && l.id === q.targetId)))
+      .slice(Math.max(q.offset ?? 0, 0), Math.max(q.offset ?? 0, 0) + Math.min(Math.max(q.limit ?? 500, 1), 500))
       .map((e) => this.view(w, caps, ctx.membershipId, e, files, links));
   }
   private find(w: ReturnType<EvidenceService["world"]>, caps: Capabilities, me: string, id: string): EvidenceRow {

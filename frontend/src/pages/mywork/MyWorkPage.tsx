@@ -39,6 +39,7 @@ export default function MyWorkPage() {
   const openTask = (id: string) => setParams((p) => { const n = new URLSearchParams(p); n.set("task", id); return n; });
   const closeTask = () => setParams((p) => { const n = new URLSearchParams(p); n.delete("task"); return n; }, { replace: true });
   const canCreate = can("task.create");
+  const canViewAll = can("task.view");
 
   const tab = (to: string, label: string, active: boolean, Icon: typeof ListTodo) => (
     <Link to={{ pathname: to, search: params.toString() ? `?${params.toString()}` : "" }} role="tab" aria-selected={active} className={cn("-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-label font-medium", active ? "border-primary text-primary-ink" : "border-transparent text-muted-foreground hover:text-foreground")}>
@@ -57,9 +58,9 @@ export default function MyWorkPage() {
       {adding && canCreate && <NewTaskForm onDone={() => setAdding(false)} onCreated={(id) => { setAdding(false); openTask(id); }} />}
       <div role="tablist" aria-label="My Work views" className="mb-5 flex border-b">
         {tab("/my-work", "Today", !onAll, Sparkles)}
-        {tab("/my-work/tasks", "All tasks", onAll, ListTodo)}
+        {canViewAll && tab("/my-work/tasks", "All tasks", onAll, ListTodo)}
       </div>
-      {onAll ? <AllTasks today={today} onOpen={openTask} /> : <Today work={work} onOpen={openTask} canCreate={canCreate} onAdd={() => setAdding(true)} />}
+      {onAll && !canViewAll ? <EmptyState illustration="tasks" title="The task list is not part of your role">Your role does not include the full task list. Your own tasks are on the Today tab.</EmptyState> : onAll ? <AllTasks today={today} onOpen={openTask} /> : <Today work={work} onOpen={openTask} canCreate={canCreate} onAdd={() => setAdding(true)} />}
       <TaskDrawer id={taskId} today={today} onClose={closeTask} />
     </>
   );

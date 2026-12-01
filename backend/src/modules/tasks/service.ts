@@ -145,7 +145,7 @@ export class TaskService {
     const dependsOn = new Map<string, string[]>();
     const blocking = new Map<string, string[]>();
     const depRows = tasks.dependencies();
-    if (depRows.length > 0) for (const t of tasks.list({ includeArchived: true })) taskStatus.set(t.id, t.status);
+    if (depRows.length > 0) for (const t of tasks.statuses()) taskStatus.set(t.id, t.status);
     for (const d of depRows) {
       dependsOn.set(d.task_id, [...(dependsOn.get(d.task_id) ?? []), d.depends_on_task_id]);
       blocking.set(d.depends_on_task_id, [...(blocking.get(d.depends_on_task_id) ?? []), d.task_id]);
