@@ -414,7 +414,6 @@ export class DashboardService {
         { name: "The viaSocket flow builder inside Zentro (stages 8.1 and 8.2)", note: "Today you build flows in viaSocket itself and connect them with the webhook address and the incoming endpoints." },
         { name: "Notification channels, report distribution and inbound evidence (8.5)", note: "Not built." },
         { name: "AI-approved integration actions (8.6)", note: "Not built." },
-        { name: "Alerts (M91)", note: "Planned for its own later batch." },
       ],
       events: EVENT_CATALOG.map((e) => ({ type: e.type, description: e.description, status: SENDABLE.has(e.type) ? "available" as const : e.recorded ? "recorded" as const : "planned" as const, last30Days: e.recorded ? counts[e.type] ?? 0 : null })),
       steps: [

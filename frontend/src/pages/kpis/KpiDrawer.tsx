@@ -18,6 +18,7 @@ import {
 import { listPeople } from "@/services/people";
 import { getStructure } from "@/services/structure";
 import { aggregationText, CategoryBadge, kpiSentence } from "./kpiUi";
+import { AlertDecisions } from "@/components/common/AlertDecisions";
 import { MeasurementsSection } from "./MeasurementsSection";
 
 const REFRESH = ["kpis", "kpi", "kpi-history", "kpi-overview", "audit", "overview"];
@@ -94,6 +95,7 @@ function Body({ id }: { id: string }) {
         {problem && <FormAlert>{problem}</FormAlert>}
         <p className="text-label text-muted-foreground">{kpiSentence(k)} · several values in one period: {aggregationText(k.aggregation).toLowerCase()}</p>
         {k.description && <p className="whitespace-pre-wrap text-body">{k.description}</p>}
+        <AlertDecisions type="kpi" id={k.id} />
         <MeasurementsSection k={k} />
         <Targets k={k} busy={run.isPending} act={act} />
         <Thresholds k={k} busy={run.isPending} act={act} />

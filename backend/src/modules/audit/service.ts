@@ -12,6 +12,8 @@ export interface AuditEvent {
   /** Changed fields only. */
   before?: unknown;
   after?: unknown;
+  /** True for something that happened without a signed-in person (a callback from M91, a background job). */
+  system?: boolean;
 }
 
 export interface AuditEntry {
@@ -46,6 +48,7 @@ export class AuditService {
   record(tdb: TenantDb, ctx: TenantCtx, e: AuditEvent): void {
     this.store.audit(tdb).insert({
       id: newId(),
+      actorType: e.system ? "system" : "user",
       actorUserId: ctx.userId || null,
       actorMembershipId: ctx.membershipId || null,
       action: e.action,

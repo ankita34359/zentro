@@ -79,8 +79,11 @@ describe("no secret reaches a response, a log line or the audit log (batch K)", 
     const KEY = "sk-ant-api03-FAKEKEYVALUE-0123456789";
     const PASSWORD = "Correct-Horse-Battery-77";
     const provider = new AnthropicProvider({ ANTHROPIC_API_KEY: KEY }, (async () => { throw new Error(`boom ${KEY}`); }) as unknown as typeof fetch);
+    const M91 = "https://alerts.m91.example/send/VERY-SECRET-M91-TOKEN-7731";
     const saved = process.env.ANTHROPIC_API_KEY;
+    const savedM91 = process.env.M91_SEND_URL;
     process.env.ANTHROPIC_API_KEY = KEY; // the real setting is read from the environment: make it present while everything runs
+    process.env.M91_SEND_URL = M91;
     try {
       t = makeAuthApp({ aiProvider: provider });
       const reg = await post(t.app, "/api/auth/register", { email: "owner@example.com", name: "Olivia Owner", password: PASSWORD, registrationCode: TEST_CODE });
@@ -92,7 +95,7 @@ describe("no secret reaches a response, a log line or the audit log (batch K)", 
       await post(t.app, "/api/demo/load", undefined, cookie);
       await post(t.app, "/api/auth/login", { email: "owner@example.com", password: "WRONG-" + PASSWORD });
       await post(t.app, "/api/ai/ask", { question: "Hello?" }, cookie);
-      const secrets = [KEY, "ANTHROPIC_API_KEY", PASSWORD, "WRONG-" + PASSWORD, sessionToken, FAKE_ENV.SESSION_SECRET, FAKE_ENV.ENCRYPTION_KEY, CRON];
+      const secrets = [KEY, M91, "VERY-SECRET-M91-TOKEN-7731", "alerts.m91.example", "ANTHROPIC_API_KEY", PASSWORD, "WRONG-" + PASSWORD, sessionToken, FAKE_ENV.SESSION_SECRET, FAKE_ENV.ENCRYPTION_KEY, CRON];
       const bodies: string[] = [JSON.stringify(login.body), JSON.stringify(reg.body)];
       for (const r of t.registry.list()) {
         if (r.method !== "get" || r.path.includes(":")) continue;
@@ -108,6 +111,7 @@ describe("no secret reaches a response, a log line or the audit log (batch K)", 
       }
     } finally {
       if (saved === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = saved;
+      if (savedM91 === undefined) delete process.env.M91_SEND_URL; else process.env.M91_SEND_URL = savedM91;
     }
   });
 });

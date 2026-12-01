@@ -42,6 +42,11 @@ import { registerDashboardRoutes } from "./modules/dashboards/routes.js";
 import { securityHeaders } from "./http/securityHeaders.js";
 import { apiLimit } from "./http/apiLimit.js";
 import { findInboundEndpoint } from "./db/inbound.js";
+import { registerAlertRoutes } from "./modules/alerts/routes.js";
+import { AlertService } from "./modules/alerts/service.js";
+import { M91Provider, type AlertProvider } from "./modules/alerts/provider.js";
+import { findAlertForCallback } from "./db/alertLookup.js";
+import { alertsJob } from "./jobs/jobs/alerts.js";
 import { registerIntegrationRoutes } from "./modules/integrations/routes.js";
 import { WebhookService } from "./modules/integrations/webhooks.js";
 import { InboundService } from "./modules/integrations/inbound.js";
@@ -103,6 +108,10 @@ export interface AppOptions {
   aiProvider?: AiProvider;
   /** How outgoing webhooks leave the server. Tests pass a fake receiver and never touch the network. */
   webhookSender?: WebhookSender;
+  /** Tests fix the seed of the demo company (default: the organization's own id) so the demo is the same in every run. */
+  demoSeed?: (organizationId: string) => string;
+  /** The alert provider. Production uses M91 (the send address comes from the server setting M91_SEND_URL); tests pass a fake and never touch the network. */
+  alertProvider?: AlertProvider;
   /** Calls one address may make to the API in a minute (a gentle general limit; sign-in, reset, invitations and uploads have strict ones of their own). Tests lower it. */
   apiRequestsPerMinute?: number;
   /** Teams, departments and reporting lines. The default reads the real tables (stage 2.6); tests may inject a fake. */
@@ -131,7 +140,7 @@ export function createApp(opts: AppOptions): { app: Express; registry: RouteRegi
   const notifications = new NotificationService(store, auth);
   const okrService = new OkrService({ store, auth, audit });
   const performanceService = new PerformanceService({ store, auth, audit });
-  const demoService = new DemoService({ store, auth, audit, performance: performanceService });
+  const demoService = new DemoService({ store, auth, audit, performance: performanceService, seed: opts.demoSeed });
   const taskService = new TaskService({ store, auth, audit, events, notifications, okr: okrService });
   const admin = new AdminService({ store, auth, permissions, audit });
   // Stage 2.2 sends no email: administrators copy links. Stage 8 swaps `noDelivery` for the outbox-backed delivery.
@@ -169,6 +178,12 @@ export function createApp(opts: AppOptions): { app: Express; registry: RouteRegi
   const webhookService = new WebhookService({ store, auth, audit, encryptionKey: opts.config.encryptionKey, sender: opts.webhookSender ?? new FetchSender(!isProd), allowPrivateHosts: !isProd && opts.webhookSender === undefined ? true : false });
   if (!opts.jobs) jobs.register(dispatchJob(webhookService));
   registerIntegrationRoutes(registry, { permissions, webhooks: webhookService, inbound: new InboundService({ lookup: (id) => findInboundEndpoint(opts.db, id), store, auth, audit, permissions, tasks: taskService, measurements: measurementService, kpis: kpiService }) });
+  const alertService = new AlertService({
+    store, auth, audit, provider: opts.alertProvider ?? new M91Provider(), appUrl: opts.config.appUrl, lookup: (id) => findAlertForCallback(opts.db, id),
+    canSee: (a, r, c, type, id) => { if (type === "objective") okrService.detail(a, r, c, id); else if (type === "kpi") kpiService.detail(a, r, c, id); else taskService.detail(a, r, c, id); },
+  });
+  if (!opts.jobs) jobs.register(alertsJob(alertService));
+  registerAlertRoutes(registry, { permissions, alerts: alertService });
   registerExportRoutes(registry, { permissions, exports: new ExportService({ store, auth, audit }) });
   const aiProvider: AiProvider = opts.aiProvider ?? new AnthropicProvider();
   registerAiRoutes(registry, { permissions, ai: new AiService({ store, auth, audit, provider: aiProvider, builder: new AiContextBuilder({ overview: overviewService, dashboards: dashboardService, okr: okrService, kpi: kpiService, tasks: taskService }) }) });

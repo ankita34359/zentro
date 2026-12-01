@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getIntegrations } from "@/services/dashboards";
 import { AutomationSections } from "./AutomationSections";
+import { M91Card } from "./M91Card";
 import { EarlyVersion } from "./parts";
 
 /** Integrations (stage 8.1, first version): viaSocket status, the events Zentro records, and how to connect. Shows whether a setting exists, never its value. */
@@ -15,7 +16,7 @@ export default function IntegrationsPage() {
   return (
     <>
       <PageHeader eyebrow="System" title="Integrations" description="Connected apps and automations." />
-      <EarlyVersion>The webhook and the incoming endpoints below are real. The viaSocket flow builder inside Zentro, and alerts (M91), are still planned.</EarlyVersion>
+      <EarlyVersion>The webhook and the incoming endpoints below are real. M91 alerts are available. The viaSocket flow builder inside Zentro is still planned.</EarlyVersion>
       {q.isPending ? <PageSkeleton /> : q.isError ? <ErrorState title="Integration status could not be loaded" error={q.error} onRetry={() => void q.refetch()} /> : (
         <div className="space-y-6">
           <Card>
@@ -25,6 +26,7 @@ export default function IntegrationsPage() {
               <ul aria-label="Settings" className="space-y-1">{q.data.viaSocket.settings.map((s) => <li key={s.name} className="flex items-center gap-2 text-label">{s.set ? <CheckCircle2 aria-hidden="true" className="size-4 text-on-track-ink" /> : <CircleDashed aria-hidden="true" className="size-4 text-muted-foreground" />}<code>{s.name}</code> <span className="text-muted-foreground">{s.set ? "is set" : "is not set"}</span></li>)}</ul>
             </CardContent>
           </Card>
+          <M91Card />
           <AutomationSections />
           <section aria-label="Still planned" className="space-y-2">
             <h2 className="text-heading font-semibold">Still planned</h2>
