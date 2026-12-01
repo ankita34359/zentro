@@ -26,9 +26,9 @@ export function registerEvidenceRoutes(registry: RouteRegistry, deps: { permissi
     method: "get",
     path: "/api/evidence",
     access: { kind: "permission", key: "evidence.view" },
-    summary: "Evidence the caller may see (their own; confidentiality and `evidence.view` / `evidence.view_restricted` scope decide the rest). Query: `targetType` and `targetId` (the evidence behind one task, objective, key result or KPI value), `mine`",
-    schema: { query: z.object({ targetType: z.enum(TARGET_TYPES).optional(), targetId: uuid.optional(), mine: z.enum(["true", "false"]).optional() }) },
-    handler: (_req, res, v) => { const q = v.query as { targetType?: string; targetId?: string; mine?: string }; sendData(res, call(res, (a, r, c) => evidence.list(a, r, c, { ...q, mine: q.mine === "true" }))); },
+    summary: "Evidence the caller may see (their own; confidentiality and `evidence.view` / `evidence.view_restricted` scope decide the rest). Query: `targetType` and `targetId` (the evidence behind one task, objective, key result or KPI value), `mine`, `limit` (default and most 500), `offset`",
+    schema: { query: z.object({ targetType: z.enum(TARGET_TYPES).optional(), targetId: uuid.optional(), mine: z.enum(["true", "false"]).optional(), limit: z.coerce.number().int().min(1).max(500).optional(), offset: z.coerce.number().int().min(0).optional() }) },
+    handler: (_req, res, v) => { const q = v.query as { targetType?: string; targetId?: string; mine?: string; limit?: number; offset?: number }; sendData(res, call(res, (a, r, c) => evidence.list(a, r, c, { ...q, mine: q.mine === "true" }))); },
   });
   registry.add({
     method: "post",

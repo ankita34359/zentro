@@ -35,6 +35,18 @@ describe("Evidence (stage 4.3)", () => {
     expect(one<{ n: number }>("SELECT COUNT(*) n FROM audit_logs WHERE action = 'evidence.create'").n).toBe(1);
   });
 
+  it("the evidence list can be paged with limit and offset, keeps its order, and refuses a limit above 500", async () => {
+    const { emma } = await setup();
+    for (const n of [1, 2, 3]) expect((await attach(emma.cookie, { title: `Note ${n}` })).status).toBe(201);
+    const all = (await get(t.app, "/api/evidence", emma.cookie)).body.data as { id: string }[];
+    expect(all).toHaveLength(3);
+    const first = (await get(t.app, "/api/evidence?limit=2", emma.cookie)).body.data as { id: string }[];
+    const rest = (await get(t.app, "/api/evidence?limit=2&offset=2", emma.cookie)).body.data as { id: string }[];
+    expect([...first, ...rest].map((e) => e.id)).toEqual(all.map((e) => e.id));
+    expect(rest).toHaveLength(1);
+    expect((await get(t.app, "/api/evidence?limit=501", emma.cookie)).status).toBe(400);
+  });
+
   it("validates: a link must be http(s), the title is required, a record that does not exist or is not visible is 404, nothing is written on a refusal", async () => {
     const { emma, zed, task } = await setup();
     expect(code(await attach(emma.cookie, { externalRef: "javascript:alert(1)" }))).toBe("invalid_link");

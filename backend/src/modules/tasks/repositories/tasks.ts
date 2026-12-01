@@ -113,6 +113,10 @@ export class TasksRepository {
 
   // ----- dependencies -----
 
+  /** Id and status of every task (archived too), without the long text columns: all that dependency checks need. */
+  statuses(): { id: string; status: string }[] {
+    return this.tdb.all<{ id: string; status: string }>("SELECT id, status FROM tasks WHERE organization_id = @organization_id");
+  }
   dependencies(): DependencyRow[] {
     return this.tdb.all<DependencyRow>("SELECT task_id, depends_on_task_id, created_at FROM task_dependencies WHERE organization_id = @organization_id ORDER BY created_at, rowid");
   }
