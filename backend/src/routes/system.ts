@@ -14,6 +14,8 @@ export interface SystemDeps {
   tick: ReturnType<typeof createTick>;
   /** How registration is set up (never the code itself): shown on /healthz so a deploy can be checked. */
   registration: "code" | "open" | "closed";
+  /** Only whether owner recovery is switched on by the server setting (never the value): "off", "on", or "too_short" (set, but under 32 characters, so still off). */
+  ownerRecovery: "off" | "on" | "too_short";
 }
 
 /** GET /healthz: no sign-in, no secrets, no paths. Used by the post-deploy smoke test and the owner's live check. */
@@ -39,6 +41,7 @@ export function registerSystemRoutes(registry: RouteRegistry, deps: SystemDeps):
         node: process.versions.node,
         migrations: { applied, total: deps.migrationsTotal },
         registration: deps.registration,
+        ownerRecovery: deps.ownerRecovery,
         lastTick: tick ? { startedAt: tick.startedAt, finishedAt: tick.finishedAt, status: tick.status } : null,
         memoryMb: Math.round(process.memoryUsage().rss / 1_048_576),
       });

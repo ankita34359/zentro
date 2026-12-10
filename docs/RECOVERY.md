@@ -12,10 +12,11 @@ What you need: access to the app's page on **Embarko** (where its settings live)
 
 1. **Make up a recovery code.** Use your password manager's "generate password" with **at least 40 characters** (letters and numbers are fine). Keep it in the password manager. Never put it in chat, an email or this repository. If it is shorter than 32 characters, recovery simply stays off.
 2. **Set it on Embarko.** Open **Embarko → your app → Settings / Environment variables**. Add one new setting: name `OWNER_RECOVERY_TOKEN`, value = your recovery code. Save and let Embarko restart the app (it may be called **Apply** or **Restart**).
-3. **Open the recovery page.** Go to your app's address followed by `/owner-recovery` (for example `https://your-app.embarko.app/owner-recovery`). Enter the Owner's email, the recovery code, and the new password twice (at least 10 characters). Press **Set new Owner password**.
-4. **Sign in** with the new password. Every device that was signed in as that Owner is signed out, which is on purpose.
-5. **Check the record.** In **Settings → Audit log** there is one entry, `owner_recovery.password_set`, with the time and the Owner's name. It never contains the code or the password.
-6. **Remove the setting.** Go back to **Embarko → Environment variables**, **delete `OWNER_RECOVERY_TOKEN`**, and restart again. While it is set, anyone who learns the code could use the page, so do not leave it there. With the setting removed, the recovery page refuses everything.
+3. **Check that the server sees the setting.** Open your app's address followed by `/healthz` (for example `https://your-app.embarko.app/healthz`). It must show `"ownerRecovery":"on"`. `"off"` means the setting is not set (or the app was not restarted); `"too_short"` means it is shorter than 32 characters. It shows only on/off, never the value. Also check that `"version"` is the newest version you deployed: a dashboard **re-deploy** can put an older version live, and an older version has no recovery page (it shows "Page not found").
+4. **Open the recovery page.** Go to your app's address followed by `/owner-recovery` (for example `https://your-app.embarko.app/owner-recovery`). Enter the Owner's email, the recovery code, and the new password twice (at least 10 characters). Press **Set new Owner password**.
+5. **Sign in** with the new password. Every device that was signed in as that Owner is signed out, which is on purpose.
+6. **Check the record.** In **Settings → Audit log** there is one entry, `owner_recovery.password_set`, with the time and the Owner's name. It never contains the code or the password.
+7. **Remove the setting.** Go back to **Embarko → Environment variables**, **delete `OWNER_RECOVERY_TOKEN`**, and restart again. While it is set, anyone who learns the code could use the page, so do not leave it there. With the setting removed, the recovery page refuses everything.
 
 How it is kept safe:
 - It works **only** while `OWNER_RECOVERY_TOKEN` is set. Unset, or shorter than 32 characters, it is off.

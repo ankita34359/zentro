@@ -147,7 +147,7 @@ export function createApp(opts: AppOptions): { app: Express; registry: RouteRegi
   const delivery = opts.delivery ?? noDelivery;
   const accounts = new AccountService({ store, auth, permissions, audit, log: opts.log, delivery, ownerRecoveryToken: opts.config.ownerRecoveryToken });
   const invitations = new InvitationService({ store, auth, permissions, audit, log: opts.log, delivery });
-  registerSystemRoutes(registry, { db: opts.db, version: opts.version, migrationsTotal: opts.migrationsTotal, tick, registration: opts.config.registration.mode });
+  registerSystemRoutes(registry, { db: opts.db, version: opts.version, migrationsTotal: opts.migrationsTotal, tick, registration: opts.config.registration.mode, ownerRecovery: opts.config.ownerRecoveryToken ? "on" : opts.config.ownerRecoveryTooShort ? "too_short" : "off" });
   registerAuthRoutes(registry, auth, { sessionSecret: opts.config.sessionSecret, nodeEnv: opts.config.nodeEnv });
   registerRoleRoutes(registry, { auth, permissions, admin });
   registerAuditRoutes(registry, { auth, audit });
