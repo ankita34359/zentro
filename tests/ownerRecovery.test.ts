@@ -90,6 +90,23 @@ describe("owner recovery", () => {
 
 });
 
+describe("owner recovery status on /healthz", () => {
+  it("shows only off, on or too_short, never the value", async () => {
+    t = makeAuthApp();
+    expect((await get(t.app, "/healthz")).body.ownerRecovery).toBe("off");
+    t.cleanup();
+    t = makeAuthApp({ config: withRegistration({ OWNER_RECOVERY_TOKEN: TOKEN }) });
+    const on = await get(t.app, "/healthz");
+    expect(on.body.ownerRecovery).toBe("on");
+    expect(JSON.stringify(on.body)).not.toContain(TOKEN);
+    t.cleanup();
+    t = makeAuthApp({ config: withRegistration({ OWNER_RECOVERY_TOKEN: "too-short-value" }) });
+    const short = await get(t.app, "/healthz");
+    expect(short.body.ownerRecovery).toBe("too_short");
+    expect(JSON.stringify(short.body)).not.toContain("too-short-value");
+  });
+});
+
 describe("OWNER_RECOVERY_TOKEN setting", () => {
   it("is on only for at least 32 characters; a short or empty one is off and never stops the server or appears in a message", () => {
     expect(parseOwnerRecovery({})).toEqual({ token: undefined, tooShort: false });
