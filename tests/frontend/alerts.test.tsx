@@ -22,6 +22,8 @@ const server = (view: unknown, history: unknown[], extra: (url: string, init?: R
   if (m === "GET" && url === "/api/integrations/alerts") return envelope(view);
   if (m === "GET" && url === "/api/integrations/alerts/history?limit=50") return envelope(history);
   if (m === "GET" && url === "/api/integrations/status") return envelope(STATUS);
+  if (m === "GET" && url === "/api/integrations/apps") return envelope({ viaSocketConfigured: false, apps: [], columns: [], limits: { sheetsPerHour: 300, emailsPerDay: 100, maxAttempts: 6, retryMinutes: [1, 5], maxRecipients: 10 } });
+  if (m === "GET" && url === "/api/integrations/apps/runs") return envelope([]);
   if (m === "GET" && url.startsWith("/api/integrations/")) return envelope(url.endsWith("webhooks") ? { configured: false, enabled: false, host: null, secretSet: false, secretCreatedAt: null, events: [], limits: { timeoutSeconds: 8, maxPayloadBytes: 16384, maxAttempts: 6, retryMinutes: [1] }, signing: { header: "h", algorithm: "a", how: "x" } } : []);
   if (url === "/api/notifications") return envelope({ notifications: [], unreadCount: 0, nextCursor: null });
   return json(HEALTH_OK);

@@ -12,6 +12,8 @@ export interface Config {
   ownerRecoveryToken?: string | undefined;
   /** OWNER_RECOVERY_TOKEN was set but is too short, so recovery stays off (only a fact, never the value). */
   ownerRecoveryTooShort?: boolean;
+  /** The three viaSocket settings, only when all are present. Only the server reads them; nothing ever prints or returns them. */
+  viasocket?: { orgId: string; projectId: string; secret: string } | undefined;
 }
 
 /**
@@ -47,6 +49,14 @@ export function parseOwnerRecovery(env: NodeJS.ProcessEnv): { token: string | un
   if (t === "") return { token: undefined, tooShort: false };
   if (t.length < MIN_OWNER_RECOVERY_TOKEN_LENGTH) return { token: undefined, tooShort: true };
   return { token: t, tooShort: false };
+}
+
+/** All three settings or nothing: a half-set integration is simply off. Never an error that would stop the server, never a value in any message. */
+export function parseViaSocket(env: NodeJS.ProcessEnv): { orgId: string; projectId: string; secret: string } | undefined {
+  const orgId = (env.VIASOCKET_ORG_ID ?? "").trim();
+  const projectId = (env.VIASOCKET_PROJECT_ID ?? "").trim();
+  const secret = (env.VIASOCKET_EMBED_SECRET ?? "").trim();
+  return orgId && projectId && secret ? { orgId, projectId, secret } : undefined;
 }
 
 export type ConfigResult =
@@ -117,6 +127,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ConfigResult {
       registration: parseRegistration(env),
       ownerRecoveryToken: recovery.token,
       ownerRecoveryTooShort: recovery.tooShort,
+      viasocket: parseViaSocket(env),
     },
   };
 }

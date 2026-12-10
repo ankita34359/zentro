@@ -52,6 +52,9 @@ import { WebhookService } from "./modules/integrations/webhooks.js";
 import { InboundService } from "./modules/integrations/inbound.js";
 import { FetchSender, type WebhookSender } from "./modules/integrations/sender.js";
 import { dispatchJob } from "./jobs/jobs/integrations.js";
+import { ConnectedAppsService } from "./modules/integrations/apps/service.js";
+import { registerConnectedAppRoutes } from "./modules/integrations/apps/routes.js";
+import { ViaSocketAppsClient, type AppsClient } from "./modules/integrations/apps/client.js";
 import { registerExportRoutes } from "./modules/exports/routes.js";
 import { ExportService } from "./modules/exports/service.js";
 import { registerAiRoutes } from "./modules/ai/routes.js";
@@ -108,6 +111,8 @@ export interface AppOptions {
   aiProvider?: AiProvider;
   /** How outgoing webhooks leave the server. Tests pass a fake receiver and never touch the network. */
   webhookSender?: WebhookSender;
+  /** How Zentro talks to viaSocket for connected apps. Tests pass a fake and never touch the network. */
+  appsClient?: AppsClient;
   /** Tests fix the seed of the demo company (default: the organization's own id) so the demo is the same in every run. */
   demoSeed?: (organizationId: string) => string;
   /** The alert provider. Production uses M91 (the send address comes from the server setting M91_SEND_URL); tests pass a fake and never touch the network. */
@@ -176,7 +181,9 @@ export function createApp(opts: AppOptions): { app: Express; registry: RouteRegi
   registerDashboardRoutes(registry, { permissions, dashboards: dashboardService });
   const isProd = opts.config.nodeEnv === "production";
   const webhookService = new WebhookService({ store, auth, audit, encryptionKey: opts.config.encryptionKey, sender: opts.webhookSender ?? new FetchSender(!isProd), allowPrivateHosts: !isProd && opts.webhookSender === undefined ? true : false });
-  if (!opts.jobs) jobs.register(dispatchJob(webhookService));
+  const connectedApps = new ConnectedAppsService({ store, auth, audit, encryptionKey: opts.config.encryptionKey, client: opts.appsClient ?? new ViaSocketAppsClient(opts.config.viasocket) });
+  if (!opts.jobs) jobs.register(dispatchJob(webhookService, connectedApps));
+  registerConnectedAppRoutes(registry, { permissions, apps: connectedApps });
   registerIntegrationRoutes(registry, { permissions, webhooks: webhookService, inbound: new InboundService({ lookup: (id) => findInboundEndpoint(opts.db, id), store, auth, audit, permissions, tasks: taskService, measurements: measurementService, kpis: kpiService }) });
   const alertService = new AlertService({
     store, auth, audit, provider: opts.alertProvider ?? new M91Provider(), appUrl: opts.config.appUrl, lookup: (id) => findAlertForCallback(opts.db, id),

@@ -18,6 +18,7 @@ A plain status list, kept honest. "Built" means it works in the live app and is 
 | Backups and recovery | Daily database backup, System page, recovery guide |
 | Export | Export all data as a zip of CSV files |
 | viaSocket (outgoing) | Signed webhook with retries and a delivery log, test event |
+| viaSocket (connected apps) | Connect Google Sheets and Gmail with viaSocket's popup; add a row or send an email for chosen events, with a log, retries that never write twice, expiry handling and disconnect |
 | viaSocket (incoming) | Endpoints with a secret token (stored hashed) to create items from viaSocket |
 | Housekeeping | Daily clean-up of old job logs, sessions, finished webhook deliveries and alerts, old business events and long-withdrawn evidence (90 days) |
 | Deploys | Scripted deploy that waits for twelve consecutive new-version health checks; scripted rollback |

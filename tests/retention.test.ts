@@ -25,14 +25,14 @@ describe("daily history clean-up", () => {
     t.db.prepare("INSERT INTO evidence_files (id, organization_id, evidence_id, filename, content_type, size_bytes, sha256, data, created_at) VALUES ('f1', 'o1', 'v-old-withdrawn', 'a.txt', 'text/plain', 1, 'x', x'00', ?)").run(OLD);
 
     const r = pruneHistory(t.db, NOW);
-    expect(r).toEqual({ webhookDeliveries: 2, alerts: 1, automationEvents: 1, withdrawnEvidence: 1 });
+    expect(r).toEqual({ webhookDeliveries: 2, appRuns: 0, alerts: 1, automationEvents: 1, withdrawnEvidence: 1 });
     expect(ids("SELECT id FROM webhook_deliveries")).toEqual(["d-new-ok", "d-old-pending", "d-old-wait"]);
     expect(ids("SELECT id FROM alerts")).toEqual(["a-new-sent", "a-old-queued", "a-old-retry", "a-old-snoozed"]);
     expect(ids("SELECT id FROM automation_events")).toEqual(["e-new"]);
     expect(ids("SELECT id FROM evidence")).toEqual(["v-new-withdrawn", "v-old-live"]);
     expect(ids("SELECT id FROM evidence_links")).toEqual([]);
     expect(ids("SELECT id FROM evidence_files")).toEqual([]);
-    expect(pruneHistory(t.db, NOW)).toEqual({ webhookDeliveries: 0, alerts: 0, automationEvents: 0, withdrawnEvidence: 0 });
+    expect(pruneHistory(t.db, NOW)).toEqual({ webhookDeliveries: 0, appRuns: 0, alerts: 0, automationEvents: 0, withdrawnEvidence: 0 });
   });
 
   it("runs from the daily housekeeping job", async () => {

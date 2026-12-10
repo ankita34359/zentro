@@ -77,6 +77,8 @@ Zentro talks to viaSocket in two directions. Both are under **Integrations**.
 
 **viaSocket → Zentro (incoming endpoints).** Press **New endpoint** under **Incoming endpoints** (for example one that creates a task), copy its address and its secret token into a viaSocket step that sends a web request. The token is shown once; Zentro stores only a scrambled copy. You can turn an endpoint off or delete it at any time.
 
+**Google Sheets and email, without building a flow (Connected apps).** Under **Integrations → Connected apps** press **Connect Google Sheets** (or **Connect Email (Gmail)**). A Google window opens: pick the Google account and click **Allow**. Then choose where things go: for Sheets pick the spreadsheet and the sheet (row 1 of the sheet needs the headings **Time, Event, Entity name, Entity id, Detail**); for email type up to 10 addresses. Tick the events that should add a row or send an email, press **Switch … on**, and use **Send a test row / Send a test email** to check. Only events that happen after you switch it on are sent, and only ids, names and numbers, never private notes, evidence or review text. The **Connected apps log** shows every row and email with its result. If it says **Not sure**, Zentro could not tell whether the row or email went out, so it did not send it again by itself; check the sheet or the inbox and press **Send again** if needed. If a card says **Needs reconnecting**, press **Reconnect** and click Allow again. **Disconnect** stops everything for that app. Only administrators can change these settings.
+
 A visual flow builder inside Zentro is **planned, not built yet**.
 
 ## M91 alerts (what will happen once it is connected)

@@ -16,7 +16,7 @@ describe("/healthz", () => {
       ready: true,
       version: "test",
       node: process.versions.node,
-      migrations: { applied: 23, total: 23 },
+      migrations: { applied: 24, total: 24 },
       registration: "closed",
       lastTick: null,
     });

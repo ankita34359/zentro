@@ -145,6 +145,7 @@ describe("tenancy matrix: an administrator of organization B against organizatio
     const reviewA = ((await post(t.app, "/api/performance/reviews", { periodId: periodA, subjectId: personA.membershipId, sharedSummary: "Alpha secret summary", privateNotes: "Alpha secret private note" }, ownerA)).body.data as { id: string }).id;
     const evidenceA = ((await post(t.app, "/api/evidence", { title: "Alpha secret evidence", externalRef: "https://example.com/alpha-secret", links: [{ type: "task", id: taskA }] }, ownerA)).body.data as { id: string }).id;
     const endpointA = ((await post(t.app, "/api/integrations/endpoints", { name: "Alpha endpoint", kind: "task" }, ownerA)).body.data as { id: string }).id;
+    const appsRunA = (() => { const id = randomUUID(); t.db.prepare("INSERT INTO connected_app_runs (id, organization_id, app, event_type, status, payload_json, is_test, created_at) VALUES (?, (SELECT id FROM organizations WHERE name = 'Alpha Co'), 'sheets', 'task.created', 'failed', '{}', 0, '2026-12-01T00:00:00.000Z')").run(id); return id; })();
     const alertTaskA = ((await post(t.app, "/api/tasks", { title: "Alpha task for alerts" }, ownerA)).body.data as { id: string }).id;
     const comparisonA = ((await post(t.app, "/api/performance/comparisons", { name: "Alpha secret comparison", periodId: periodA }, ownerA)).body.data as { id: string }).id;
     const keyResultA = (t.db.prepare("SELECT id FROM key_results WHERE objective_id = ?").get(objectiveA) as { id: string }).id;
@@ -242,6 +243,7 @@ describe("tenancy matrix: an administrator of organization B against organizatio
       "/api/evidence/:id/verify": { params: { id: evidenceA }, body: { status: "verified" } },
       "/api/evidence/:id/withdraw": { params: { id: evidenceA } },
       "/api/integrations/endpoints/:id": { params: { id: endpointA } },
+      "/api/integrations/apps/runs/:id/retry": { params: { id: appsRunA } },
       "/api/alerts/for/:type/:id": { params: { type: "task", id: alertTaskA } },
       "/api/performance/compare": { params: {}, body: { periodId: periodA } },
       "/api/performance/compare/difference": { params: {}, body: { periodId: periodA, a: personA.membershipId, b: personA.membershipId } },
@@ -262,6 +264,7 @@ describe("tenancy matrix: an administrator of organization B against organizatio
       t.db.prepare("SELECT COUNT(*) n FROM auth_tokens").get(),
       t.db.prepare("SELECT COUNT(*) n FROM role_permissions").get(),
       t.db.prepare("SELECT id, name, archived_at FROM roles ORDER BY id").all(),
+      t.db.prepare("SELECT id, status, attempts FROM connected_app_runs ORDER BY id").all(),
       t.db.prepare("SELECT id, parent_id, name, archived_at FROM departments ORDER BY id").all(),
       t.db.prepare("SELECT id, department_id, parent_team_id, name, archived_at FROM teams ORDER BY id").all(),
       t.db.prepare("SELECT id, name, archived_at FROM role_families ORDER BY id").all(),
@@ -316,7 +319,7 @@ describe("tenancy matrix: an administrator of organization B against organizatio
     }
     // lists: nothing of A's appears
     // (a route that needs an id in its query, like the difference of two people, is covered by the id loop above: it cannot be asked without one)
-    const lists = t.registry.list().filter((r) => r.method === "get" && !r.path.includes(":") && !(r.takesEntityId && ["/difference", "/effectiveness", "/reviews"].some((x) => r.path.endsWith(x))) && (r.access.kind === "permission" || ["/api/organization", "/api/auth/me", "/api/my-work", "/api/notifications", "/api/preferences", "/api/daily-updates", "/api/overview"].includes(r.path)));
+    const lists = t.registry.list().filter((r) => r.method === "get" && !r.path.includes(":") && r.path !== "/api/integrations/apps/options" && !(r.takesEntityId && ["/difference", "/effectiveness", "/reviews"].some((x) => r.path.endsWith(x))) && (r.access.kind === "permission" || ["/api/organization", "/api/auth/me", "/api/my-work", "/api/notifications", "/api/preferences", "/api/daily-updates", "/api/overview"].includes(r.path)));
     expect(lists.length).toBeGreaterThanOrEqual(12);
     for (const route of lists) {
       const res = await call(route, ownerB, {});
