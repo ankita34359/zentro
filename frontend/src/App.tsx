@@ -34,6 +34,7 @@ import {
   OkrPage,
   OnboardingPage,
   OrganizationPage,
+  OwnerRecoveryPage,
   OverviewPage,
   ProfilePage,
   RegisterPage,
@@ -78,6 +79,7 @@ export function AppRoutes() {
       <Route path="/onboarding" element={<Suspense fallback={<PageSkeleton />}><OnboardingPage /></Suspense>} />
       <Route path="/forgot-password" element={<Suspense fallback={<PageSkeleton />}><ForgotPasswordPage /></Suspense>} />
       <Route path="/reset-password" element={<Suspense fallback={<PageSkeleton />}><ResetPasswordPage /></Suspense>} />
+      <Route path="/owner-recovery" element={<Suspense fallback={<PageSkeleton />}><OwnerRecoveryPage /></Suspense>} />
       <Route path="/accept-invite" element={<Suspense fallback={<PageSkeleton />}><AcceptInvitePage /></Suspense>} />
       <Route element={<AppShell />}>
         {/* Unlisted style guide: deliberately not in the sidebar, and open to everyone. */}

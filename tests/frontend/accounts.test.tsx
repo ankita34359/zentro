@@ -75,6 +75,38 @@ describe("reset password with the administrator's link", () => {
   });
 });
 
+describe("owner recovery page", () => {
+  beforeEach(() => setMe(null));
+
+  it("checks the fields, sends email, code and new password in the body only, and returns to sign in", async () => {
+    const f = server((url) => (url === "/api/auth/owner-recovery" ? envelope({ recovered: true }) : undefined));
+    renderApp("/owner-recovery");
+    await userEvent.click(await screen.findByRole("button", { name: "Set new Owner password" }));
+    expect(screen.getByText("Enter a valid email address")).toBeTruthy();
+    expect(screen.getByText("Enter the recovery code you set on the server")).toBeTruthy();
+    expect(calls(f, "/api/auth/owner-recovery")).toHaveLength(0);
+    await userEvent.type(screen.getByLabelText("Owner email"), "owner@example.com");
+    await userEvent.type(screen.getByLabelText("Recovery code"), "the-recovery-code-0123456789-abcdefghijkl");
+    await userEvent.type(screen.getByLabelText("New password"), "a brand new password");
+    await userEvent.type(screen.getByLabelText("Repeat the new password"), "a brand new password");
+    await userEvent.click(screen.getByRole("button", { name: "Set new Owner password" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
+    expect(bodyOf(calls(f, "/api/auth/owner-recovery")[0]!)).toEqual({ email: "owner@example.com", token: "the-recovery-code-0123456789-abcdefghijkl", password: "a brand new password" });
+    expect(f.mock.calls.every((c) => !String(c[0]).includes("recovery-code"))).toBe(true); // the code is in no URL
+  });
+
+  it("shows the server's plain refusal", async () => {
+    server((url) => (url === "/api/auth/owner-recovery" ? apiError(404, "owner_recovery_unavailable", "Owner recovery is not available, or the details are not right.") : undefined));
+    renderApp("/owner-recovery");
+    await userEvent.type(await screen.findByLabelText("Owner email"), "owner@example.com");
+    await userEvent.type(screen.getByLabelText("Recovery code"), "x");
+    await userEvent.type(screen.getByLabelText("New password"), "a brand new password");
+    await userEvent.type(screen.getByLabelText("Repeat the new password"), "a brand new password");
+    await userEvent.click(screen.getByRole("button", { name: "Set new Owner password" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/not available, or the details are not right/);
+  });
+});
+
 describe("accept an invitation", () => {
   const previewOk = (url: string) => (url === "/api/auth/invitation-preview" ? envelope(PREVIEW) : undefined);
 

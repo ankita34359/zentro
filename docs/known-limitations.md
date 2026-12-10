@@ -110,6 +110,7 @@ Related: [risks](risks.md) (what could go wrong), [milestones](milestones.md).
 
 ## Added in stage 2.2 (reset and invitations)
 
+- **A locked-out sole Owner** has no administrator to make a reset link; the way back is the server-side recovery in [RECOVERY.md](RECOVERY.md#if-the-owner-cannot-sign-in-forgotten-password).
 - **No email is sent.** Invitation and password-reset links are shown once to the administrator, who copies and sends them. "Forgot password" cannot send anything: it tells the person to ask their administrator. Email arrives with the outbox in stage 8 through one marked hook (`modules/auth/delivery.ts`).
 - *(Resolved in 2.3: the permission engine now decides; see below.)*
 - **A link shown once cannot be shown again.** If an administrator loses it they use "New link" (invitations) or generate another reset link; the old one then stops working.

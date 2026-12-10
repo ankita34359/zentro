@@ -47,6 +47,8 @@ if (!loaded.ok) {
   permissions.syncCatalog();
   const seeded = permissions.ensureRoleTemplates();
   if (seeded.rolesCreated > 0) log.info("role templates added", { rolesCreated: seeded.rolesCreated, organizations: seeded.organizations });
+  if (config.ownerRecoveryToken) log.warn("owner recovery is ON (OWNER_RECOVERY_TOKEN is set): remove that setting as soon as the Owner is back in");
+  else if (config.ownerRecoveryTooShort) log.warn("OWNER_RECOVERY_TOKEN is set but too short (at least 32 characters needed), so owner recovery stays off");
   if (config.registration.mode === "closed") {
     log.warn("registration is closed", { hint: "set REGISTRATION_MODE=code and REGISTRATION_CODE (at least 8 characters) to allow sign-ups" });
   }

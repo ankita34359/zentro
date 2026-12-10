@@ -145,7 +145,7 @@ export function createApp(opts: AppOptions): { app: Express; registry: RouteRegi
   const admin = new AdminService({ store, auth, permissions, audit });
   // Stage 2.2 sends no email: administrators copy links. Stage 8 swaps `noDelivery` for the outbox-backed delivery.
   const delivery = opts.delivery ?? noDelivery;
-  const accounts = new AccountService({ store, auth, permissions, audit, log: opts.log, delivery });
+  const accounts = new AccountService({ store, auth, permissions, audit, log: opts.log, delivery, ownerRecoveryToken: opts.config.ownerRecoveryToken });
   const invitations = new InvitationService({ store, auth, permissions, audit, log: opts.log, delivery });
   registerSystemRoutes(registry, { db: opts.db, version: opts.version, migrationsTotal: opts.migrationsTotal, tick, registration: opts.config.registration.mode });
   registerAuthRoutes(registry, auth, { sessionSecret: opts.config.sessionSecret, nodeEnv: opts.config.nodeEnv });

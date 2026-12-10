@@ -71,6 +71,8 @@ export const acceptInvitation = (body: { code: string; name?: string; email?: st
   api<Me>("/api/auth/accept-invitation", { method: "POST", body });
 export const forgotPassword = (email: string) => api<{ accepted: true; message: string }>("/api/auth/forgot-password", { method: "POST", body: { email } });
 export const resetPassword = (token: string, password: string) => api<{ reset: true }>("/api/auth/reset-password", { method: "POST", body: { token, password } });
+export const ownerRecovery = (email: string, token: string, password: string) =>
+  api<{ recovered: true }>("/api/auth/owner-recovery", { method: "POST", body: { email, token, password } });
 export const changePassword = (currentPassword: string, newPassword: string) =>
   api<{ changed: true }>("/api/auth/change-password", { method: "POST", body: { currentPassword, newPassword } });
 

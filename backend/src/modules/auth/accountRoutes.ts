@@ -69,6 +69,20 @@ export function registerAccountRoutes(
     },
   });
 
+  registry.add({
+    method: "post",
+    path: "/api/auth/owner-recovery",
+    access: { kind: "public", why: "for a locked-out Owner; the server's OWNER_RECOVERY_TOKEN setting is the credential, it is off unless that setting exists, and failures are rate-limited per address and overall" },
+    summary: "Set a new password for an existing Owner account with the server's OWNER_RECOVERY_TOKEN setting: `{email, token, password}`. Always 404 `owner_recovery_unavailable` when the setting is unset, the token is wrong, or the account is not an active Owner. Signs that account out everywhere and writes one audit row",
+    schema: { body: z.object({ email, token: z.string().min(1).max(300), password: newPassword }).strict() },
+    handler: async (req, res, v) => {
+      const b = v.body as { email: string; token: string; password: string };
+      noStore(res);
+      await accounts.ownerRecovery(b, ip(req), rid(res));
+      sendData(res, { recovered: true });
+    },
+  });
+
   // ---------- signed in: change password ----------
 
   registry.add({

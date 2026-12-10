@@ -9,6 +9,7 @@ import type { AuthContext, AuthService } from "./service.js";
 import type { Capabilities, PermissionService } from "../permissions/service.js";
 import type { AuditService } from "../audit/service.js";
 import { scopeContainsMember } from "../permissions/resolver.js";
+import { TEMPLATE_KEYS } from "../permissions/roleTemplates.js";
 import { hashesEqual, hashSecret, isResetTokenShape, newSecret } from "./secrets.js";
 
 /** A reset link is valid for 1 hour and works once. */
@@ -21,6 +22,8 @@ export interface AccountServiceOptions {
   audit: AuditService;
   log: Logger;
   delivery: LinkDelivery;
+  /** The server's OWNER_RECOVERY_TOKEN, when set (at least 32 characters). Only its hash is kept in memory. */
+  ownerRecoveryToken?: string | undefined;
 }
 
 /** Password reset (administrator-generated link), "forgot password" and change password. */
@@ -37,6 +40,11 @@ export class AccountService {
   private readonly changeFailByUser: RateLimiter;
   /** Wrong passwords on "Delete my account", per signed-in person. */
   private readonly deleteFailByUser: RateLimiter;
+  /** Owner recovery: wrong attempts per address, every call per address, and wrong attempts overall (a spread-out guesser still hits this). */
+  private readonly recoveryFailByIp: RateLimiter;
+  private readonly recoveryCallsByIp: RateLimiter;
+  private readonly recoveryFailAll: RateLimiter;
+  private readonly recoveryHash: string | null;
 
   constructor(private readonly o: AccountServiceOptions) {
     this.store = o.store;
@@ -48,6 +56,10 @@ export class AccountService {
     this.resetFailByIp = new RateLimiter({ max: 10, windowMs: 15 * min, blockMs: 15 * min, maxBlockMs: 240 * min }, clock);
     this.resetCallsByIp = new RateLimiter({ max: 30, windowMs: 15 * min, blockMs: 10 * min, maxBlockMs: 120 * min }, clock);
     this.changeFailByUser = new RateLimiter({ max: 5, windowMs: 15 * min, blockMs: 10 * min, maxBlockMs: 120 * min }, clock);
+    this.recoveryHash = o.ownerRecoveryToken ? hashSecret(o.ownerRecoveryToken) : null;
+    this.recoveryFailByIp = new RateLimiter({ max: 5, windowMs: 15 * min, blockMs: 30 * min, maxBlockMs: 240 * min }, clock);
+    this.recoveryCallsByIp = new RateLimiter({ max: 20, windowMs: 15 * min, blockMs: 15 * min, maxBlockMs: 120 * min }, clock);
+    this.recoveryFailAll = new RateLimiter({ max: 15, windowMs: 60 * min, blockMs: 60 * min, maxBlockMs: 240 * min }, clock);
     this.deleteFailByUser = new RateLimiter({ max: 5, windowMs: 15 * min, blockMs: 10 * min, maxBlockMs: 120 * min }, clock);
   }
 
@@ -123,6 +135,48 @@ export class AccountService {
     });
     this.auth.loginByAccount.reset(user.email.toLowerCase()); // a lockout from the forgotten password does not outlive the reset
     this.o.log.info("password reset completed");
+  }
+
+  // ---------- owner recovery (public: the server's own setting is the credential) ----------
+
+  /**
+   * Lets the person who runs the server set a new password for an EXISTING Owner account when nobody can sign in. It works only while
+   * OWNER_RECOVERY_TOKEN is set on the server. It changes one password, signs that account out everywhere and writes one audit row;
+   * it never creates an account or organization and touches no other data. Every refusal looks the same, so nothing can be learned
+   * about which accounts exist, and a wrong or missing token costs the caller rate-limit points.
+   */
+  async ownerRecovery(input: { email: string; token: string; password: string }, ip: string, requestId: string): Promise<void> {
+    const wait = Math.max(this.recoveryFailByIp.retryAfterMs(ip), this.recoveryCallsByIp.retryAfterMs(ip), this.recoveryFailAll.retryAfterMs("all"));
+    if (wait > 0) throw this.auth.tooMany(wait);
+    this.recoveryCallsByIp.fail(ip);
+    const refuse = () => {
+      this.recoveryFailByIp.fail(ip);
+      this.recoveryFailAll.fail("all");
+      this.o.log.warn("owner recovery refused", { requestId });
+      return new HttpError(404, "owner_recovery_unavailable", "Owner recovery is not available, or the details are not right.");
+    };
+    // Constant time: both sides are SHA-256 hashes of the same length. Unset means off.
+    if (!this.recoveryHash || !hashesEqual(hashSecret(input.token), this.recoveryHash)) throw refuse();
+
+    const user = this.store.users.findByEmail(input.email);
+    if (!user || user.status !== "active" || !user.default_organization_id) throw refuse();
+    const organizationId = user.default_organization_id;
+    const tdb = this.auth.tenantFor(organizationId, user.id, "owner-recovery");
+    const membership = this.store.memberships(tdb).findActiveForUser(user.id);
+    if (!membership) throw refuse();
+    if (!this.store.roles(tdb).forMembership(membership.id, this.auth.iso()).some((r) => r.key === TEMPLATE_KEYS.owner)) throw refuse(); // Owners only
+
+    const passwordHash = await hashPassword(input.password);
+    const now = this.auth.iso();
+    const ctx = { userId: user.id, membershipId: membership.id, organizationId, sessionId: "", requestId };
+    this.store.transaction(() => {
+      this.store.users.setPassword(user.id, passwordHash, now);
+      this.store.sessions.revokeAllForUser(user.id, now);
+      this.store.tokens.revokeOpenForUser(user.id, "password_reset", now);
+      this.o.audit.record(tdb, ctx, { action: "owner_recovery.password_set", entityType: "membership", entityId: membership.id, summary: `${membership.display_name} set a new Owner password with the server's recovery setting; every session of this account was ended` });
+    });
+    this.auth.loginByAccount.reset(user.email.toLowerCase());
+    this.o.log.warn("owner recovery used: password set and sessions ended; remove OWNER_RECOVERY_TOKEN now", { requestId });
   }
 
   // ---------- change password (signed in) ----------
