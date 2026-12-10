@@ -8,6 +8,10 @@ export interface Config {
   trustProxy: number;
   nodeEnv: string;
   registration: Registration;
+  /** Owner password recovery: only when the person running the server sets OWNER_RECOVERY_TOKEN (at least 32 characters). Unset or too short means OFF. */
+  ownerRecoveryToken?: string | undefined;
+  /** OWNER_RECOVERY_TOKEN was set but is too short, so recovery stays off (only a fact, never the value). */
+  ownerRecoveryTooShort?: boolean;
 }
 
 /**
@@ -32,6 +36,17 @@ export function parseRegistration(env: NodeJS.ProcessEnv): Registration {
     if (code.trim().length >= MIN_REGISTRATION_CODE_LENGTH) return { mode: "code", code: code.trim() };
   }
   return { mode: "closed" };
+}
+
+/** The recovery token must be at least this long: it is typed once by a person but must be impossible to guess. */
+export const MIN_OWNER_RECOVERY_TOKEN_LENGTH = 32;
+
+/** Exported for tests. A missing or too-short token is simply OFF (never an error that would stop the server). */
+export function parseOwnerRecovery(env: NodeJS.ProcessEnv): { token: string | undefined; tooShort: boolean } {
+  const t = (env.OWNER_RECOVERY_TOKEN ?? "").trim();
+  if (t === "") return { token: undefined, tooShort: false };
+  if (t.length < MIN_OWNER_RECOVERY_TOKEN_LENGTH) return { token: undefined, tooShort: true };
+  return { token: t, tooShort: false };
 }
 
 export type ConfigResult =
@@ -89,6 +104,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ConfigResult {
   }
 
   if (missing.length > 0 || invalid.length > 0) return { ok: false, missing, invalid };
+  const recovery = parseOwnerRecovery(env);
   return {
     ok: true,
     config: {
@@ -99,6 +115,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): ConfigResult {
       trustProxy,
       nodeEnv: env.NODE_ENV ?? "development",
       registration: parseRegistration(env),
+      ownerRecoveryToken: recovery.token,
+      ownerRecoveryTooShort: recovery.tooShort,
     },
   };
 }

@@ -13,6 +13,7 @@ export const OnboardingPage = lazyWithPreload(() => import("@/pages/auth/Onboard
 
 export const ForgotPasswordPage = lazyWithPreload(() => import("@/pages/auth/ForgotPasswordPage"));
 export const ResetPasswordPage = lazyWithPreload(() => import("@/pages/auth/ResetPasswordPage"));
+export const OwnerRecoveryPage = lazyWithPreload(() => import("@/pages/auth/OwnerRecoveryPage"));
 export const AcceptInvitePage = lazyWithPreload(() => import("@/pages/auth/AcceptInvitePage"));
 export const SettingsPage = lazyWithPreload(() => import("@/pages/settings/SettingsPage"));
 export const UsersPage = lazyWithPreload(() => import("@/pages/settings/UsersPage"));

@@ -161,6 +161,7 @@ describe("route registry: every route declares its protection", () => {
       "POST /api/auth/invitation-preview public",
       "POST /api/auth/login public",
       "POST /api/auth/logout public",
+      "POST /api/auth/owner-recovery public",
       "POST /api/auth/register public",
       "POST /api/auth/reset-password public",
       "POST /api/daily-updates baseline",

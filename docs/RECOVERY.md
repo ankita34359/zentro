@@ -2,6 +2,28 @@
 
 For the person who looks after Zentro. No programming needed, but you do need access to the app's page on **Embarko** (where the app runs). Read "What the backups are, and are not" first.
 
+## If the Owner cannot sign in (forgotten password)
+
+Use this only when **nobody** can sign in as the Owner. If another Owner or an administrator can sign in, they should instead use **Settings → Users** to create a password reset link for you.
+
+"Forgot password" on the sign-in page cannot help: nothing is emailed, it only tells the person to ask an administrator.
+
+What you need: access to the app's page on **Embarko** (where its settings live) and the email address the Owner account was created with. The recovery page never tells you whether an address exists, so type it exactly.
+
+1. **Make up a recovery code.** Use your password manager's "generate password" with **at least 40 characters** (letters and numbers are fine). Keep it in the password manager. Never put it in chat, an email or this repository. If it is shorter than 32 characters, recovery simply stays off.
+2. **Set it on Embarko.** Open **Embarko → your app → Settings / Environment variables**. Add one new setting: name `OWNER_RECOVERY_TOKEN`, value = your recovery code. Save and let Embarko restart the app (it may be called **Apply** or **Restart**).
+3. **Open the recovery page.** Go to your app's address followed by `/owner-recovery` (for example `https://your-app.embarko.app/owner-recovery`). Enter the Owner's email, the recovery code, and the new password twice (at least 10 characters). Press **Set new Owner password**.
+4. **Sign in** with the new password. Every device that was signed in as that Owner is signed out, which is on purpose.
+5. **Check the record.** In **Settings → Audit log** there is one entry, `owner_recovery.password_set`, with the time and the Owner's name. It never contains the code or the password.
+6. **Remove the setting.** Go back to **Embarko → Environment variables**, **delete `OWNER_RECOVERY_TOKEN`**, and restart again. While it is set, anyone who learns the code could use the page, so do not leave it there. With the setting removed, the recovery page refuses everything.
+
+How it is kept safe:
+- It works **only** while `OWNER_RECOVERY_TOKEN` is set. Unset, or shorter than 32 characters, it is off.
+- It can only set the password of an **existing, active Owner**. It never creates an account or a company and changes nothing else.
+- A wrong code, an address that is not an Owner and "recovery is off" all give the **same** answer, so nothing can be learned from it.
+- After five wrong tries from one place (or fifteen in an hour from anywhere) it stops answering for a while, even for the right code. If you are blocked, wait and try again, and check the code carefully.
+- Every use is written to the audit log, and the server log says to remove the setting.
+
 ## What the backups are, and are not
 
 - Zentro copies its whole database **once a day** (about 03:00 UTC, whenever the five-minute timer first runs after that) and keeps the **newest 14**. Before every update that changes the database it also makes a **pre-update copy** (the newest 3 are kept).

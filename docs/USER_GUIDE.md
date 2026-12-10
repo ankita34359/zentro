@@ -95,6 +95,8 @@ The AI assistant is **off** until an administrator both adds a key to the server
 
 ## Short FAQ
 
+**I forgot the Owner password and nobody else can sign in.** See "If the Owner cannot sign in" in [RECOVERY.md](RECOVERY.md). Anyone else forgetting a password asks an administrator for a reset link (**Settings → Users**).
+
 **I can't see a page my colleague can.** Your role does not include it. Ask an administrator.
 
 **A score says "Not enough data".** Too little has been recorded for the period. The score page lists what is missing.
