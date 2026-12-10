@@ -16,7 +16,7 @@ async function site(answers: string[]): Promise<string> {
     if (a === "502") { res.statusCode = 502; res.end("<html>Bad Gateway</html>"); return; }
     if (a === "junk") { res.end("not json"); return; }
     res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ ok: true, ready: true, version: a, migrations: { applied: 23, total: 23 } }));
+    res.end(JSON.stringify({ ok: true, ready: true, version: a, migrations: { applied: 24, total: 24 } }));
   });
   await new Promise<void>((r) => server!.listen(0, "127.0.0.1", r));
   return `http://127.0.0.1:${(server.address() as { port: number }).port}`;

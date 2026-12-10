@@ -6,6 +6,31 @@ Related: [architecture](architecture.md) (tick and job model), [database-design]
 
 ---
 
+## 0. Connected apps: Google Sheets and Gmail, no flows (Batch O, built)
+
+An administrator connects their own Google account once on **Integrations → Connected apps**, then chooses which Zentro events add a row to a Google Sheet or send an email. Zentro asks viaSocket to run the action directly (`runAction`); nobody builds a flow. The signed webhook and the incoming endpoints (below) are unchanged. The plan, with every input and who supplies it, is in [`viasocket-plan.md`](../viasocket-plan.md).
+
+| Piece | How it works |
+| --- | --- |
+| Package | `viasocket-apps` 0.21.3. Every call is in `backend/src/modules/integrations/apps/client.ts` (server) and `viasocket-apps/browser` (the Connect popup). |
+| Who holds what | viaSocket holds the OAuth client and each user's Google tokens. Zentro stores only the connection id (`auth_id`) and the saved run id (`script_id`), **AES-256-GCM encrypted**, one connection per app per organization (table `connected_apps`). Neither id, the embed token nor the three server settings is ever returned by an API, logged or audited. The page shows only "set / not set" for the settings. |
+| viaSocket user | The organization id (derived on the server). An administrator connects the company's account once; the company uses it. The server saves a connection id only after `listConnections()` lists it for this organization and this app. |
+| Actions (copied from viaSocket's pages) | Google Sheets `google-sheets` · `Add_New_Row_to_Sheet` · `v73`; Gmail `gmail` · `Send_Email` · `v57`. The version is pinned. |
+| Who picks what | The administrator: the Google sign-in (Allow), the spreadsheet and sheet (viaSocket's `listOptions` dropdowns, once after Connect), the email addresses (up to 10) and which events go to which app. Zentro fills every other value from the event. |
+| Sheet columns | Row 1 of the chosen tab must contain Time, Event, Entity name, Entity id, Detail (any order, case ignored). Checked when the sheet is chosen. |
+| What may leave Zentro | Only the whitelisted facts in `apps/facts.ts` (ids, names, numbers, dates, status words). Notes, evidence contents, review text and secrets are dropped by name. Spreadsheet cells starting with `=`, `+`, `-` or `@` get a leading apostrophe; angle brackets are removed from mail text. |
+| Running | The same minute tick as the webhook (`integrations.dispatch`): events after a switch was turned on, once each (unique run per organization, app and event), oldest first, at most 40 per app per tick, a ceiling of 300 rows an hour and 100 emails a day per organization (runs over it wait). Real calls only come from the server. |
+| No double writes | A failure **before** the call went out (could not make the run id, rate limited, flow paused) is retried after 1, 5, 30, 120, 360 minutes, 6 tries. A failure after it went out with no clear answer (no reply, 5xx) is marked **unconfirmed** and is never repeated by itself; an administrator can press **Send again**. |
+| Expiry and removal | `isExpired`, a missing connection, or "Auth data not found" marks the app **Needs reconnecting**; Reconnect reuses the same `auth_id` (`connect({authId})`), so nothing stored changes. The page asks viaSocket at most every 30 seconds. viaSocket's `connection_expired` webhook is not used: setting its address from code needs a key we do not have. |
+| Disconnect | The flow is switched off (`setFlowStatus(…, 0)`), then the connection is revoked at viaSocket, then it is forgotten here; if viaSocket does not confirm, nothing changes. |
+| Permissions and tenancy | View: `integrations.view`. Everything that changes or calls viaSocket: `integrations.manage`, checked on the server. Every query carries the organization id. |
+| Audit | `integration.app.connect`, `.disconnect`, `.target`, `.rules`, `.test`, `.retry`, in the same transaction, without ids or addresses. |
+| Retention | Finished runs go with their events after 90 days (`pruneHistory`). |
+| Routes | `GET /api/integrations/apps`, `GET …/apps/runs`, `GET …/apps/options`, `POST …/apps/connect`, `PUT …/apps/connection`, `DELETE …/apps/connection?app=`, `PUT …/apps/target`, `PUT …/apps/rules`, `POST …/apps/test`, `POST …/apps/runs/:id/retry`. |
+| Tests | `tests/connectedApps.test.ts` (fake viaSocket, tenant isolation, secrets nowhere), `tests/frontend/connectedApps.test.tsx`, and a real-Chromium run. **Real viaSocket calls cannot be made from the build machine** (the three settings exist only in Embarko), so each action is tested on the live site with a real Google connection; see PROGRESS. |
+
+---
+
 ## 1. Do `ViaSocketActionEmbed` and `useGetViaSocketEmbedToken` exist?
 
 **Short answer: I could not find either, anywhere I could read. Treat them as not existing until viaSocket shows otherwise.**
